@@ -266,6 +266,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const contactForm = document.getElementById('contact-form');
     const toastContainer = document.getElementById('toast-container');
 
+    // ⚠️ IMPORTANT: Replace the URL below with your own Formspree endpoint.
+    // Steps:
+    //   1. Go to https://formspree.io and sign up for free.
+    //   2. Create a new form and set the email to asnaabdulkareem12@gmail.com.
+    //   3. Copy the endpoint URL (e.g. https://formspree.io/f/xpwzabcd) and paste it below.
+    const FORMSPREE_ENDPOINT = 'https://formspree.io/f/mzdlkwjz';
+
     function showToast(message, type = 'success') {
         const toast = document.createElement('div');
         toast.className = 'toast';
@@ -298,20 +305,52 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (contactForm) {
-        contactForm.addEventListener('submit', (e) => {
+        contactForm.addEventListener('submit', async (e) => {
             e.preventDefault();
 
-            // Extract values (simulating a submission)
             const name = document.getElementById('form-name').value.trim();
             const email = document.getElementById('form-email').value.trim();
             const message = document.getElementById('form-msg').value.trim();
 
-            if (name && email && message) {
-                // Successful Simulation
-                showToast(`Thank you, ${name}! Your message has been sent.`);
-                contactForm.reset();
-            } else {
+            if (!name || !email || !message) {
                 showToast('Please fill out all required fields.', 'error');
+                return;
+            }
+
+            // Show loading state on button
+            const submitBtn = contactForm.querySelector('.form-submit-btn');
+            const originalHTML = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span>Sending...</span><i data-lucide="loader-2"></i>';
+            lucide.createIcons();
+
+            try {
+                const response = await fetch(FORMSPREE_ENDPOINT, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ name, email, message })
+                });
+
+                if (response.ok) {
+                    showToast(`Thank you, ${name}! Your message has been sent.`);
+                    contactForm.reset();
+                } else {
+                    const data = await response.json();
+                    const errMsg = data.errors
+                        ? data.errors.map(err => err.message).join(', ')
+                        : 'Something went wrong. Please try again.';
+                    showToast(errMsg, 'error');
+                }
+            } catch (error) {
+                showToast('Network error. Please check your connection and try again.', 'error');
+            } finally {
+                // Restore button
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalHTML;
+                lucide.createIcons();
             }
         });
     }
